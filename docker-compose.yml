@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: simple_db
+    environment:
+      POSTGRES_DB: simple_lms
+      POSTGRES_USER: simple_user
+      POSTGRES_PASSWORD: simple_password
+    ports:
+      - "5533:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backup.sql:/docker-entrypoint-initdb.d/backup.sql
+
+  django:
+    container_name: simplelms
+    build: .
+    restart: unless-stopped
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./code:/code
+    ports:
+      - "8001:8000"
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:

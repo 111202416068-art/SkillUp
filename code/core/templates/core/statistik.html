@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistik & Analitik • SkillUp</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+    <header class="w-full py-5 px-8 max-w-7xl mx-auto flex justify-between items-center border-b border-slate-800">
+        <a href="/" class="text-lg font-bold text-white flex items-center space-x-2"><span>&larr; Kembali ke Beranda</span></a>
+        <span class="text-indigo-400 font-semibold text-sm">Analitik Platform</span>
+    </header>
+    <main class="max-w-5xl mx-auto px-6 py-12 w-full">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-white mb-2">Laporan Statistik Platform</h1>
+            <p class="text-slate-400 text-sm">Ringkasan data real-time yang dihitung langsung dari database.</p>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+            <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl">
+                <h3 class="text-slate-400 text-xs font-medium mb-2">Total Kursus</h3>
+                <p class="text-3xl font-extrabold text-indigo-400">{{ total_courses }}</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl">
+                <h3 class="text-slate-400 text-xs font-medium mb-2">Siswa Terdaftar</h3>
+                <p class="text-3xl font-extrabold text-cyan-400">{{ total_students }}</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl">
+                <h3 class="text-slate-400 text-xs font-medium mb-2">Total Pengguna</h3>
+                <p class="text-3xl font-extrabold text-violet-400">{{ total_users }}</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl">
+                <h3 class="text-slate-400 text-xs font-medium mb-2">Komentar</h3>
+                <p class="text-3xl font-extrabold text-amber-400">{{ total_comments }}</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl">
+                <h3 class="text-slate-400 text-xs font-medium mb-2">Sertifikat Terbit</h3>
+                <p class="text-3xl font-extrabold text-emerald-400">{{ total_certificates }}</p>
+            </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl mb-8 overflow-hidden">
+            <h3 class="text-white font-semibold px-6 py-4 border-b border-slate-800">Kursus Terpopuler</h3>
+            <table class="w-full text-sm">
+                {% for c in popular %}
+                <tr class="border-b border-slate-800/60 last:border-0">
+                    <td class="px-6 py-3 text-slate-400 w-10">{{ forloop.counter }}</td>
+                    <td class="px-2 py-3 font-medium">{{ c.name }}</td>
+                    <td class="px-6 py-3 text-right text-cyan-300">{{ c.member_count }} peserta</td>
+                </tr>
+                {% empty %}
+                <tr><td class="px-6 py-6 text-slate-500 text-center">Belum ada kursus.</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl text-center">
+            <h3 class="text-white font-semibold mb-2">Endpoint API Statistik</h3>
+            <p class="text-slate-400 text-xs mb-4">Data yang sama tersedia sebagai JSON, dan ditampilkan dalam dashboard yang mengambil data lewat API.</p>
+            <div class="flex flex-wrap justify-center gap-2">
+                <a href="/statistik-api/" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition-all">Dashboard dari API</a>
+                <a href="/course-stat/" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl transition-all">JSON /course-stat/</a>
+                <a href="/user-stats/" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl transition-all">JSON /user-stats/</a>
+            </div>
+        </div>
+    </main>
+    <footer class="w-full py-6 text-center text-slate-600 text-xs border-t border-slate-900">SkillUp Course Platform</footer>
+</body>
+</html>

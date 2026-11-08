@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistik dari API • SkillUp</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+    <header class="w-full py-5 px-8 max-w-6xl mx-auto flex justify-between items-center border-b border-slate-800">
+        <a href="/statistik/" class="text-sm text-slate-300 hover:text-white">&larr; Kembali ke Statistik</a>
+        <span id="last-updated" class="text-xs text-slate-500">&mdash;</span>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-10 w-full">
+        <h1 class="text-2xl font-bold mb-1">Statistik dari API</h1>
+        <p class="text-slate-400 text-sm mb-8">Data diambil lewat <code class="text-indigo-300">/course-stat/</code> dan <code class="text-indigo-300">/user-stats/</code> menggunakan fetch().</p>
+
+        <div id="status" class="text-xs text-slate-500 mb-4">Mengambil data dari server...</div>
+
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-400">Total Mata Kuliah</div><div id="stat-courses" class="text-2xl font-extrabold text-indigo-400 mt-1">&mdash;</div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-400">Harga Rata-rata</div><div id="stat-avg" class="text-2xl font-extrabold text-cyan-400 mt-1">&mdash;</div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-400">Harga Terendah</div><div id="stat-min" class="text-2xl font-extrabold text-emerald-400 mt-1">&mdash;</div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-400">Harga Tertinggi</div><div id="stat-max" class="text-2xl font-extrabold text-amber-400 mt-1">&mdash;</div></div>
+        </section>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                <h2 class="font-semibold mb-3">Kursus Terpopuler <span class="text-xs text-slate-500 font-normal">(jumlah peserta)</span></h2>
+                <div id="popular-list" class="space-y-3"></div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                <h2 class="font-semibold mb-3">Kursus Kurang Populer</h2>
+                <div id="unpopular-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                <h2 class="font-semibold mb-3">Statistik Pengguna</h2>
+                <dl id="user-stats" class="text-sm space-y-2"></dl>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                <h2 class="font-semibold mb-3">Termurah &amp; Termahal</h2>
+                <div id="price-list" class="space-y-2 text-sm"></div>
+            </div>
+        </div>
+
+        <details class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <summary class="cursor-pointer text-sm text-slate-300">Lihat JSON mentah dari API</summary>
+            <pre id="raw-json" class="mt-3 text-xs text-indigo-300 overflow-x-auto"></pre>
+        </details>
+    </main>
+
+    <footer class="w-full py-6 text-center text-slate-600 text-xs border-t border-slate-900">SkillUp API Service</footer>
+
+<script>
+const rupiah = (n) => (n === null || n === undefined) ? '-' : 'Rp ' + Math.round(Number(n)).toLocaleString('id-ID');
+const $ = (id) => document.getElementById(id);
+
+// Semua teks dari server dimasukkan lewat textContent (aman dari XSS).
+function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+}
+
+function renderBars(containerId, items) {
+    const box = $(containerId);
+    box.replaceChildren();
+    if (!items || !items.length) { box.appendChild(el('div', 'text-slate-500 text-sm', 'Belum ada data.')); return; }
+    const max = Math.max(1, ...items.map(i => i.member_count));
+    items.forEach(i => {
+        const row = el('div');
+        const head = el('div', 'flex justify-between text-sm mb-1');
+        head.append(el('span', 'font-medium', i.name), el('span', 'text-slate-400', i.member_count + ' peserta'));
+        const track = el('div', 'h-2 rounded-full bg-slate-800 overflow-hidden');
+        const bar = el('div', 'h-full bg-gradient-to-r from-indigo-500 to-violet-500');
+        bar.style.width = (i.member_count * 100 / max) + '%';
+        track.appendChild(bar);
+        row.append(head, track);
+        box.appendChild(row);
+    });
+}
+
+function renderPrices(cheapest, expensive) {
+    const box = $('price-list');
+    box.replaceChildren();
+    [['Termurah', cheapest, 'text-emerald-300'], ['Termahal', expensive, 'text-amber-300']].forEach(([label, list, color]) => {
+        (list || []).forEach(c => {
+            const row = el('div', 'flex justify-between');
+            row.append(el('span', 'text-slate-300', label + ': ' + c.name), el('span', color, rupiah(c.price)));
+            box.appendChild(row);
+        });
+    });
+}
+
+function renderUserStats(u) {
+    const box = $('user-stats');
+    box.replaceChildren();
+    const rows = [
+        ['Pengguna non-admin', u.total_non_admin_users],
+        ['Pengguna yang mengajar', u.total_users_with_courses],
+        ['Rata-rata kursus diikuti per pengguna', Number(u.average_courses_per_user).toFixed(1)],
+        ['Peserta paling aktif', u.top_user && u.top_user.username ? u.top_user.username + ' (' + u.top_user.total_courses + ' kursus)' : '-'],
+        ['Total komentar', u.total_comments_all],
+        ['Pengguna paling banyak berkomentar', u.top_commenter && u.top_commenter.username ? u.top_commenter.username + ' (' + u.top_commenter.total_comments + ')' : '-'],
+    ];
+    rows.forEach(([k, v]) => {
+        const r = el('div', 'flex justify-between gap-4 border-b border-slate-800/60 pb-2');
+        r.append(el('dt', 'text-slate-400', k), el('dd', 'font-semibold text-right', String(v)));
+        box.appendChild(r);
+    });
+}
+
+async function load() {
+    try {
+        const [cRes, uRes] = await Promise.all([
+            fetch('/course-stat/', {cache: 'no-store'}),
+            fetch('/user-stats/', {cache: 'no-store'}),
+        ]);
+        if (!cRes.ok || !uRes.ok) throw new Error('HTTP ' + cRes.status + ' / ' + uRes.status);
+        const course = await cRes.json();
+        const user = await uRes.json();
+
+        $('stat-courses').textContent = course.course_count;
+        $('stat-avg').textContent = rupiah(course.stats.avg_price);
+        $('stat-min').textContent = rupiah(course.stats.min_price);
+        $('stat-max').textContent = rupiah(course.stats.max_price);
+        renderBars('popular-list', course.popular);
+        renderBars('unpopular-list', course.unpopular);
+        renderPrices(course.cheapest, course.expensive);
+        renderUserStats(user);
+        $('raw-json').textContent = JSON.stringify({'/course-stat/': course, '/user-stats/': user}, null, 2);
+        $('last-updated').textContent = new Date().toLocaleString('id-ID');
+        $('status').textContent = 'Data berhasil dimuat dari API.';
+    } catch (err) {
+        $('status').textContent = 'Gagal memuat data dari API: ' + err.message;
+        $('status').className = 'text-xs text-rose-400 mb-4';
+    }
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+{% extends "core/base.html" %}
+{% block title %}{{ course.name }}{% endblock %}
+{% block content %}
+<a href="{% url 'teacher_dashboard' %}" class="text-sm text-slate-400 hover:text-white">&larr; Kembali ke dashboard</a>
+<h1 class="text-3xl font-extrabold mt-3">{{ course.name }}</h1>
+<p class="text-slate-400 text-sm mt-1 mb-8">{{ course.description }}</p>
+
+<h2 class="text-lg font-bold mb-3">Siswa & Progres ({{ members|length }}, {{ cert_count }} bersertifikat)</h2>
+<div class="overflow-x-auto bg-slate-900/70 border border-slate-800 rounded-2xl mb-10">
+    <table class="w-full text-sm">
+        <thead class="text-left text-slate-400 border-b border-slate-800">
+            <tr><th class="px-4 py-3">Siswa</th><th class="px-4 py-3">Progres</th><th class="px-4 py-3">Sertifikat</th></tr>
+        </thead>
+        <tbody>
+        {% for m in members %}
+            <tr class="border-b border-slate-800/60 last:border-0">
+                <td class="px-4 py-3">
+                    <div class="font-semibold">{{ m.user_id.get_full_name|default:m.user_id.username }}</div>
+                    <div class="text-xs text-slate-500">{{ m.user_id.email }}</div>
+                </td>
+                <td class="px-4 py-3 w-64">
+                    <div class="flex justify-between text-xs text-slate-400 mb-1"><span>{{ m.done }}/{{ m.total }}</span><span>{{ m.percent }}%</span></div>
+                    <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-violet-500" style="width: {{ m.percent }}%"></div></div>
+                </td>
+                <td class="px-4 py-3">
+                    {% if m.cert %}
+                        <a href="{% url 'certificate_view' m.cert.number %}" class="text-emerald-300 hover:underline">{{ m.cert.number }}</a>
+                    {% elif m.complete %}<span class="text-amber-300">Belum diambil</span>
+                    {% else %}<span class="text-slate-500">-</span>{% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="3" class="px-4 py-8 text-center text-slate-500">Belum ada siswa yang mendaftar.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="grid md:grid-cols-2 gap-8">
+    <div>
+        <h2 class="text-lg font-bold mb-3">Materi ({{ contents|length }})</h2>
+        {% for c in contents %}
+        <div class="mb-2 bg-slate-900/70 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3" style="margin-left: {{ c.depth }}rem">
+            <div>
+                <div class="font-semibold text-sm">{{ c.name }}</div>
+                <div class="text-xs text-slate-500">
+                    {% if c.video_url %}video{% endif %}{% if c.video_url and c.file_attachment %} • {% endif %}{% if c.file_attachment %}lampiran{% endif %}
+                </div>
+            </div>
+            <form method="post" action="{% url 'teacher_content_delete' c.id %}" onsubmit="return confirm('Hapus materi ini?')">{% csrf_token %}
+                <button class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-500/20">Hapus</button>
+            </form>
+        </div>
+        {% empty %}
+        <div class="text-sm text-slate-500">Belum ada materi. Tambahkan lewat form di samping.</div>
+        {% endfor %}
+    </div>
+
+    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 h-fit">
+        <h2 class="text-lg font-bold mb-4">Tambah Materi</h2>
+        <form method="post" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            {% for field in form %}
+            <div>
+                <label class="block text-sm text-slate-300 mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for e in field.errors %}<div class="text-xs text-rose-400 mt-1">{{ e }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <button class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm">Tambah materi</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

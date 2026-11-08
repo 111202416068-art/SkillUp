@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% block title %}Verifikasi Sertifikat{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto bg-slate-900/70 border border-slate-800 rounded-2xl p-8 text-center">
+    {% if cert %}
+        <div class="text-5xl mb-3">✅</div>
+        <h1 class="text-2xl font-extrabold text-emerald-300">Sertifikat Valid</h1>
+        <dl class="mt-6 text-left text-sm space-y-3">
+            <div><dt class="text-slate-500">Nomor</dt><dd class="font-mono">{{ cert.number }}</dd></div>
+            <div><dt class="text-slate-500">Atas nama</dt><dd class="font-semibold">{{ student_name }}</dd></div>
+            <div><dt class="text-slate-500">Kursus</dt><dd class="font-semibold">{{ course.name }}</dd></div>
+            <div><dt class="text-slate-500">Pengajar</dt><dd>{{ teacher_name }}</dd></div>
+            <div><dt class="text-slate-500">Diterbitkan</dt><dd>{{ issued_date }}</dd></div>
+        </dl>
+    {% else %}
+        <div class="text-5xl mb-3">❌</div>
+        <h1 class="text-2xl font-extrabold text-rose-300">Sertifikat Tidak Ditemukan</h1>
+        <p class="text-slate-400 text-sm mt-3">Tidak ada sertifikat dengan nomor <span class="font-mono">{{ number }}</span>.</p>
+    {% endif %}
+</div>
+{% endblock %}

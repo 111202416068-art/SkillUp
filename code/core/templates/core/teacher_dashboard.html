@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+{% block title %}Dashboard Pengajar{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+    <div>
+        <h1 class="text-3xl font-extrabold">Dashboard Pengajar</h1>
+        <p class="text-slate-400 text-sm mt-1">Kelola kursus, materi, dan pantau progres siswa.</p>
+    </div>
+    <a href="{% url 'teacher_course_create' %}" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm">+ Kursus baru</a>
+</div>
+
+<div class="grid grid-cols-3 gap-4 mb-8 max-w-xl">
+    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-center"><div class="text-2xl font-black text-indigo-400">{{ courses|length }}</div><div class="text-xs text-slate-400">Kursus</div></div>
+    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-center"><div class="text-2xl font-black text-cyan-400">{{ total_students }}</div><div class="text-xs text-slate-400">Siswa</div></div>
+    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-center"><div class="text-2xl font-black text-emerald-400">{{ total_certs }}</div><div class="text-xs text-slate-400">Sertifikat terbit</div></div>
+</div>
+
+{% for c in courses %}
+<a href="{% url 'teacher_course' c.id %}" class="block mb-3 bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-5 transition-all">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <div class="text-lg font-bold">{{ c.name }}</div>
+            <div class="text-xs text-slate-400">Rp {{ c.price }}</div>
+        </div>
+        <div class="flex gap-6 text-center text-sm">
+            <div><div class="font-bold">{{ c.content_count }}</div><div class="text-xs text-slate-500">materi</div></div>
+            <div><div class="font-bold">{{ c.student_count }}</div><div class="text-xs text-slate-500">siswa</div></div>
+            <div><div class="font-bold text-emerald-300">{{ c.cert_count }}</div><div class="text-xs text-slate-500">sertifikat</div></div>
+        </div>
+    </div>
+</a>
+{% empty %}
+<div class="bg-slate-900/40 border border-dashed border-slate-700 rounded-2xl p-8 text-center text-slate-400">
+    Kamu belum punya kursus. Klik <b>+ Kursus baru</b> untuk mulai.
+</div>
+{% endfor %}
+{% endblock %}
