@@ -387,3 +387,6 @@ def courseMemberStat(request):
         course_data.append(record)
     result = {'data_count': len(course_data), 'data': course_data}
     return JsonResponse(result)
+
+def courses_api_page(request):
+    return render(request, "courses_api.html")

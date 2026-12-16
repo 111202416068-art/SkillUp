@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Daftar Courses (API v2)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+    input, select, button { padding: 6px 10px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f4f4f4; }
+    .pagination { margin-top: 14px; display: flex; gap: 6px; align-items: center; }
+    .pagination button.active { font-weight: bold; background: #222; color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Daftar Courses (API v2)</h1>
+
+  <div class="controls">
+    <label for="tokenInput">JWT Access Token:</label>
+    <input id="tokenInput" type="text" placeholder="Tempel Bearer token di sini..." style="min-width: 260px;" />
+  </div>
+
+  <div class="controls">
+    <input id="searchInput" type="text" placeholder="Cari nama course..." />
+    <select id="sortSelect">
+      <option value="id">Sort By: ID</option>
+      <option value="name">Sort By: Nama</option>
+      <option value="price">Sort By: Harga</option>
+    </select>
+    <select id="perPageSelect">
+      <option value="5" selected>5 per page</option>
+      <option value="10">10 per page</option>
+    </select>
+    <button id="searchBtn" type="button">Search</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nama Course</th>
+        <th>Deskripsi</th>
+        <th>Harga</th>
+      </tr>
+    </thead>
+    <tbody id="coursesBody">
+      <tr><td colspan="4">Masukkan token lalu klik Search.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="pagination" id="paginationBar"></div>
+
+  <script>
+    let currentPage = 1;
+
+    function formatRupiah(num) {
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    }
+
+    async function loadCourses(page = 1) {
+      currentPage = page;
+      const limit = parseInt(document.getElementById("perPageSelect").value, 10) || 5;
+      const skip = (currentPage - 1) * limit;
+      const search = document.getElementById("searchInput").value.trim();
+      const sort = document.getElementById("sortSelect").value;
+      const token = document.getElementById("tokenInput").value.trim();
+
+      const params = new URLSearchParams({ skip, limit, sort });
+      if (search) params.set("search", search);
+
+      const headers = {};
+      if (token) headers["Authorization"] = "Bearer " + token;
+
+      const tbody = document.getElementById("coursesBody");
+      const res = await fetch(`/api/v2/courses?${params.toString()}`, { headers });
+      const data = await res.json();
+
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="4">Error ${res.status}: ${data.detail || "Gagal memuat data"}</td></tr>`;
+        document.getElementById("paginationBar").innerHTML = "";
+        return;
+      }
+
+      if (!data.items || data.items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4">Tidak ada data course.</td></tr>`;
+      } else {
+        tbody.innerHTML = data.items.map(item => `
+          <tr>
+            <td>${item.id}</td>
+            <td>${item.name}</td>
+            <td>${item.description}</td>
+            <td>${formatRupiah(item.price)}</td>
+          </tr>
+        `).join("");
+      }
+
+      renderPagination(data.total, data.per_page);
+    }
+
+    function renderPagination(total, perPage) {
+      const bar = document.getElementById("paginationBar");
+      const totalPages = Math.max(Math.ceil((total || 0) / (perPage || 5)), 1);
+      bar.innerHTML = "";
+
+      for (let p = 1; p <= totalPages; p++) {
+        const btn = document.createElement("button");
+        btn.textContent = String(p);
+        btn.type = "button";
+        if (p === currentPage) btn.className = "active";
+        btn.onclick = () => loadCourses(p);
+        bar.appendChild(btn);
+      }
+
+      if (currentPage < totalPages) {
+        const nextBtn = document.createElement("button");
+        nextBtn.textContent = "Next";
+        nextBtn.type = "button";
+        nextBtn.onclick = () => loadCourses(currentPage + 1);
+        bar.appendChild(nextBtn);
+      }
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", () => loadCourses(1));
+    document.getElementById("sortSelect").addEventListener("change", () => loadCourses(1));
+    document.getElementById("perPageSelect").addEventListener("change", () => loadCourses(1));
+  </script>
+</body>
+</html>

@@ -25,6 +25,8 @@ urlpatterns = [
         "delete-users-except/<int:pk>/",
         views.delete_users_except,
         name="delete_users_except",
+
+
     ),
 
     # --- Query relasional (Materi 6) ---
@@ -62,4 +64,7 @@ urlpatterns = [
     path("pengajar/kursus/baru/", portal.teacher_course_create, name="teacher_course_create"),
     path("pengajar/kursus/<int:course_id>/", portal.teacher_course, name="teacher_course"),
     path("pengajar/konten/<int:content_id>/hapus/", portal.teacher_content_delete, name="teacher_content_delete"),
+
+    # --- API v2 HTML Page ---
+    path("courses-api/", views.courses_api_page, name="courses_api_page"),
 ]
