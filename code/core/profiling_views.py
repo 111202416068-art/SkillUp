@@ -1,8 +1,8 @@
 """Endpoint demo Profiling & Optimasi ORM (Materi 7).
 
 Setiap demo punya DUA versi dengan hasil JSON yang identik:
-  * baseline   -> menimbulkan masalah N+1 query
-  * optimized  -> memakai select_related / prefetch_related / annotate
+- baseline   -> menimbulkan masalah N+1 query
+- optimized  -> memakai select_related / prefetch_related / annotate
 
 Buka /silk/ lalu bandingkan jumlah query dan waktu kedua versi.
 """
@@ -42,7 +42,7 @@ def _contents_payload(courses):
     return [{
         'id': c.id,
         'name': c.name,
-        'contents': [ct.name for ct in c.coursecontent_set.all()],
+        'contents': [ct.name for ct in c.contents.all()],
     } for c in courses]
 
 
@@ -53,7 +53,7 @@ def course_contents(request):
 
 def course_contents_optimized(request):
     """OPTIMIZED: 2 query total, konten digabung di Python oleh Django."""
-    courses = Course.objects.prefetch_related('coursecontent_set')
+    courses = Course.objects.prefetch_related('contents')
     return JsonResponse(_contents_payload(courses), safe=False)
 
 
@@ -77,9 +77,9 @@ def course_summary(request):
 def course_summary_optimized(request):
     """OPTIMIZED: semua hitungan dalam 1 query (LEFT JOIN + GROUP BY)."""
     courses = Course.objects.annotate(
-        n_members=Count('coursemember', distinct=True),
-        n_contents=Count('coursecontent', distinct=True),
-        n_certs=Count('coursemember__certificate', distinct=True),
+        n_members=Count('members', distinct=True),
+        n_contents=Count('contents', distinct=True),
+        n_certs=Count('members__certificate', distinct=True),
     ).order_by('id')
     result = [{
         'id': c.id,

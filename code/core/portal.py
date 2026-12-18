@@ -287,9 +287,9 @@ def teacher_dashboard(request):
     courses = list(
         Course.objects.filter(teacher=request.user)
         .annotate(
-            content_count=Count("coursecontent", distinct=True),
-            student_count=Count("coursemember", filter=Q(coursemember__roles="std"), distinct=True),
-            cert_count=Count("coursemember__certificate", distinct=True),
+            content_count=Count("contents", distinct=True),
+            student_count=Count("members", filter=Q(members__roles="std"), distinct=True),
+            cert_count=Count("members__certificate", distinct=True),
         )
         .order_by("-created_at")
     )

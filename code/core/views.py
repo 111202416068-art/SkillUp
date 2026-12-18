@@ -40,7 +40,7 @@ def statistik(request):
         "total_users": User.objects.count(),
         "total_comments": Comment.objects.count(),
         "total_certificates": Certificate.objects.count(),
-        "popular": Course.objects.annotate(member_count=Count("coursemember")).order_by("-member_count", "id")[:5],
+        "popular": Course.objects.annotate(member_count=Count("members")).order_by("-member_count", "id")[:5],
     }
     return render(request, "core/statistik.html", context)
 
@@ -75,7 +75,7 @@ def courseStat(request):
     cheapest = list(Course.objects.filter(price=stats['min_price']).values(*fields))
     expensive = list(Course.objects.filter(price=stats['max_price']).values(*fields))
 
-    ranked = Course.objects.annotate(member_count=Count('coursemember'))
+    ranked = Course.objects.annotate(member_count=Count('members'))
     popular = list(ranked.order_by('-member_count', 'id')[:5].values(*fields, 'member_count'))
     unpopular = list(ranked.order_by('member_count', 'id')[:5].values(*fields, 'member_count'))
 
@@ -96,7 +96,7 @@ def userStatistics(request):
     total_non_admin_users = non_admin_users.count()
 
     # 2. User yang membuat course
-    users_with_courses = User.objects.filter(course__isnull=False).distinct()
+    users_with_courses = User.objects.filter(courses_taught__isnull=False).distinct()
     total_users_with_courses = users_with_courses.count()
 
     # 3. User tanpa course
