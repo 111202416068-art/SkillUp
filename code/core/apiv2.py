@@ -72,7 +72,7 @@ def list_courses(
     qs = Course.objects.select_related("teacher").all()
 
     if search:
-        qs = qs.filter(name__icontains=search.strip())
+        qs = qs.filter(name__icontains=search.replace("\x00", "").strip())
 
     if price is not None:
         qs = qs.filter(price=price)

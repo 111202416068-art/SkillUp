@@ -21,8 +21,14 @@ class StyledFormMixin:
 class CourseForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = Course
-        fields = ["name", "description", "price", "image"]
+        fields = ["name", "description", "price", "image", "signature"]
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+
+    def clean_signature(self):
+        sig = self.cleaned_data.get("signature")
+        if sig and hasattr(sig, "size") and sig.size > 1024 * 1024:
+            raise forms.ValidationError("Ukuran file tanda tangan maksimal 1 MB.")
+        return sig
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

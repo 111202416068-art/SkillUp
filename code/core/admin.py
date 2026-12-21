@@ -29,7 +29,7 @@ class CommentAdmin(admin.ModelAdmin):
     search_fields = ('comment',)
     list_filter = ('created_at',)
 
-from .models import ContentCompletion, Certificate
+from .models import BlacklistedToken, ContentCompletion, Certificate
 
 
 @admin.register(ContentCompletion)
@@ -41,7 +41,29 @@ class ContentCompletionAdmin(admin.ModelAdmin):
 
 @admin.register(Certificate)
 class CertificateAdmin(admin.ModelAdmin):
-    list_display = ('number', 'member', 'issued_at')
+    list_display = ('number', 'member', 'status', 'issued_at')
     list_select_related = ('member__course_id', 'member__user_id')
+    list_filter = ('status',)
     search_fields = ('number', 'member__user_id__username')
-    readonly_fields = ('number',)
+    readonly_fields = ('number', 'revoked_at', 'revoked_by')
+    actions = ['cabut_sertifikat']
+
+    @admin.action(description='Cabut sertifikat terpilih')
+    def cabut_sertifikat(self, request, queryset):
+        from .certificate_service import revoke
+        n = 0
+        for cert in queryset.exclude(status=Certificate.STATUS_REVOKED):
+            revoke(cert, request.user, 'Dicabut oleh admin')
+            n += 1
+        self.message_user(request, f'{n} sertifikat dicabut.')
+
+
+
+@admin.register(BlacklistedToken)
+class BlacklistedTokenAdmin(admin.ModelAdmin):
+    list_display = ('jti', 'token_type', 'user', 'expires_at', 'created_at')
+    list_filter = ('token_type',)
+    readonly_fields = ('jti', 'token_type', 'user', 'expires_at', 'created_at')
+
+    def has_add_permission(self, request):
+        return False

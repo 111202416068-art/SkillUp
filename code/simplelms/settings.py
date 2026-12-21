@@ -1,10 +1,25 @@
+import os
+from datetime import timedelta
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-3@bud-!jl6)wmi72@mn5^$wcssvyj39q*wyve(orcgsi^h_qrf'
-DEBUG = True
-ALLOWED_HOSTS = ['*']
+
+def env_bool(name, default=False):
+    return os.environ.get(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
+# --- Konfigurasi dari environment (lihat .env.example) ---
+DEBUG = env_bool("DJANGO_DEBUG", True)
+
+_DEV_SECRET_KEY = "django-insecure-dev-only-ganti-di-production"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", _DEV_SECRET_KEY)
+if not DEBUG and SECRET_KEY == _DEV_SECRET_KEY:
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY wajib diisi saat DJANGO_DEBUG=False")
+
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "*" if DEBUG else "").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
 INSTALLED_APPS = [
     'jazzmin',
@@ -14,7 +29,6 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'silk',
     'ninja_simple_jwt',
     'core', 
 ]
@@ -27,8 +41,14 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'silk.middleware.SilkyMiddleware',
 ]
+
+# Silk (profiling) hanya aktif saat development dan hanya bisa dibuka staff
+if DEBUG:
+    INSTALLED_APPS.append('silk')
+    MIDDLEWARE.append('silk.middleware.SilkyMiddleware')
+    SILKY_AUTHENTICATION = True
+    SILKY_AUTHORISATION = True
 
 ROOT_URLCONF = 'simplelms.urls'
 
@@ -53,11 +73,11 @@ WSGI_APPLICATION = 'simplelms.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'simple_lms',
-        'USER': 'simple_user',
-        'PASSWORD': 'simple_password',
-        'HOST': 'simple_db',
-        'PORT': '5432',
+        'NAME': os.environ.get('POSTGRES_DB', 'simple_lms'),
+        'USER': os.environ.get('POSTGRES_USER', 'simple_user'),
+        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'simple_password'),
+        'HOST': os.environ.get('POSTGRES_HOST', 'simple_db'),
+        'PORT': os.environ.get('POSTGRES_PORT', '5432'),
     }
 }
 
@@ -85,13 +105,6 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-    ],
-    'PAGE_SIZE': 5,
-}
 
 JAZZMIN_SETTINGS = {
     "site_title": "Admin LMS",
@@ -122,3 +135,24 @@ LOGOUT_REDIRECT_URL = '/'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# --- JWT (django-ninja-simple-jwt) ---
+NINJA_SIMPLE_JWT = {
+    "JWT_ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "JWT_REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+}
+# Untuk hosting tanpa file key: isi JWT_PRIVATE_KEY / JWT_PUBLIC_KEY di environment (baris baru ditulis \n)
+if os.environ.get("JWT_PRIVATE_KEY") and os.environ.get("JWT_PUBLIC_KEY"):
+    NINJA_SIMPLE_JWT["JWT_PRIVATE_KEY"] = os.environ["JWT_PRIVATE_KEY"].replace("\\n", "\n")
+    NINJA_SIMPLE_JWT["JWT_PUBLIC_KEY"] = os.environ["JWT_PUBLIC_KEY"].replace("\\n", "\n")
+
+
+# --- Hardening HTTPS (aktifkan di hosting yang memakai HTTPS: DJANGO_HTTPS=True) ---
+if env_bool("DJANGO_HTTPS", False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # di belakang reverse proxy/hosting
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True

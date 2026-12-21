@@ -3,26 +3,43 @@ services:
     image: postgres:15-alpine
     container_name: simple_db
     environment:
-      POSTGRES_DB: simple_lms
-      POSTGRES_USER: simple_user
-      POSTGRES_PASSWORD: simple_password
+      POSTGRES_DB: ${POSTGRES_DB:-simple_lms}
+      POSTGRES_USER: ${POSTGRES_USER:-simple_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-simple_password}
     ports:
       - "5533:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backup.sql:/docker-entrypoint-initdb.d/backup.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   django:
     container_name: simplelms
     build: .
     restart: unless-stopped
-    command: python manage.py runserver 0.0.0.0:8000
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-True}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-insecure-dev-only-ganti-di-production}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_HTTPS: ${DJANGO_HTTPS:-False}
+      POSTGRES_DB: ${POSTGRES_DB:-simple_lms}
+      POSTGRES_USER: ${POSTGRES_USER:-simple_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-simple_password}
+      POSTGRES_HOST: simple_db
+      POSTGRES_PORT: 5432
     volumes:
       - ./code:/code
     ports:
       - "8001:8000"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres_data:

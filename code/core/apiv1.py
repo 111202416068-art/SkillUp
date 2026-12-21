@@ -1,4 +1,5 @@
 from ninja import NinjaAPI, Schema
+from .apiv4.auth import JWTAuth
 from ninja.errors import HttpError
 from pydantic import field_validator
 import re
@@ -108,7 +109,10 @@ class UserSchema(Schema):
     last_name: str
     email: str
 
-@apiv1.get("/users", response=List[UserSchema])
+@apiv1.get("/users", response=List[UserSchema], auth=JWTAuth())
 def list_users(request):
+    """Daftar user (khusus admin; sebelumnya terbuka untuk publik dan membocorkan email)."""
+    if not request.auth.is_staff:
+        raise HttpError(403, "Hanya admin yang boleh melihat daftar user")
     users = User.objects.all()
     return users

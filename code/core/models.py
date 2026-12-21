@@ -1,3 +1,4 @@
+import secrets
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -10,6 +11,11 @@ class Course(models.Model):
     description = models.TextField("deskripsi", default="-")
     price = models.IntegerField("harga", default=10000, validators=[MinValueValidator(0)])
     image = models.ImageField("gambar", null=True, blank=True)
+    signature = models.ImageField(
+        "tanda tangan pengajar", upload_to="signatures/", null=True, blank=True,
+        help_text="Gambar tanda tangan resmi pengajar (PNG latar transparan disarankan). "
+                  "Jika kosong, sertifikat menampilkan garis tanda tangan kosong.",
+    )
     teacher = models.ForeignKey(
         User,
         verbose_name="pengajar",
@@ -150,6 +156,10 @@ class ContentCompletion(models.Model):
 
 class Certificate(models.Model):
     """Sertifikat penyelesaian kursus. Satu member maksimal satu sertifikat."""
+    STATUS_ACTIVE = "active"
+    STATUS_REVOKED = "revoked"
+    STATUS_CHOICES = [(STATUS_ACTIVE, "Aktif"), (STATUS_REVOKED, "Dicabut")]
+
     member = models.OneToOneField(
         CourseMember,
         verbose_name="peserta",
@@ -158,6 +168,13 @@ class Certificate(models.Model):
     )
     number = models.CharField("nomor sertifikat", max_length=50, unique=True)
     issued_at = models.DateTimeField("diterbitkan pada", auto_now_add=True)
+    status = models.CharField("status", max_length=10, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
+    revoked_at = models.DateTimeField("dicabut pada", null=True, blank=True)
+    revoked_reason = models.CharField("alasan pencabutan", max_length=200, blank=True)
+    revoked_by = models.ForeignKey(
+        User, verbose_name="dicabut oleh", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="+",
+    )
 
     class Meta:
         verbose_name = "Sertifikat"
@@ -166,7 +183,32 @@ class Certificate(models.Model):
     def __str__(self) -> str:
         return self.number
 
+    @property
+    def is_revoked(self) -> bool:
+        return self.status == self.STATUS_REVOKED
+
     @staticmethod
     def make_number(member):
+        """Nomor unik + akhiran acak 8 karakter supaya tidak bisa ditebak/di-enumerasi
+        lewat halaman verifikasi publik."""
         year = timezone.now().year
-        return f"SKILLUP-{year}-C{member.course_id_id:03d}-M{member.id:05d}"
+        suffix = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+        return f"SKILLUP-{year}-C{member.course_id_id:03d}-M{member.id:05d}-{suffix}"
+
+
+class BlacklistedToken(models.Model):
+    """Daftar token JWT yang sudah dicabut (logout). JWT bersifat stateless, jadi server
+    menyimpan `jti` token yang dibatalkan sampai token itu kedaluwarsa dengan sendirinya.
+    Baris yang sudah kedaluwarsa aman dihapus: `python manage.py purge_revoked_tokens`."""
+    jti = models.CharField("jti token", max_length=64, unique=True)
+    token_type = models.CharField("jenis token", max_length=10)
+    user = models.ForeignKey(User, verbose_name="pengguna", on_delete=models.CASCADE, related_name="+")
+    expires_at = models.DateTimeField("kedaluwarsa pada", db_index=True)
+    created_at = models.DateTimeField("dicabut pada", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Token dicabut"
+        verbose_name_plural = "Token dicabut"
+
+    def __str__(self) -> str:
+        return f"{self.token_type}:{self.jti[:8]}"

@@ -12,7 +12,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .certificates import build_certificate_pdf, tanggal_indonesia
+from .certificate_service import preview_context, render_pdf
+from .certificates import tanggal_indonesia
 from .forms import ContentForm, CourseForm
 from .models import (Certificate, Comment, ContentCompletion, Course,
                      CourseContent, CourseMember)
@@ -178,7 +179,10 @@ def toggle_complete(request, content_id):
         raise PermissionDenied("Hanya siswa yang punya progres belajar.")
     obj, created = ContentCompletion.objects.get_or_create(member=member, content=content)
     if not created:
-        obj.delete()
+        if Certificate.objects.filter(member=member).exists():
+            messages.error(request, "Sertifikat sudah terbit, jadi tanda selesai tidak bisa dibatalkan.")
+        else:
+            obj.delete()
     return redirect(reverse("student_course", args=[content.course_id_id]) + f"#konten-{content.id}")
 
 
@@ -217,6 +221,7 @@ def claim_certificate(request, course_id):
 
 
 def _get_certificate_for_viewer(request, number):
+    number = number.replace("\x00", "")  # Postgres menolak NUL -> hindari error 500
     cert = get_object_or_404(
         Certificate.objects.select_related("member__user_id", "member__course_id__teacher"),
         number=number,
@@ -234,27 +239,25 @@ def _get_certificate_for_viewer(request, number):
 def certificate_view(request, number):
     cert = _get_certificate_for_viewer(request, number)
     m = cert.member
+    verify_url = request.build_absolute_uri(reverse("verify_certificate", args=[cert.number]))
     return render(request, "core/certificate.html", {
         "cert": cert,
         "student_name": full_name(m.user_id),
         "course": m.course_id,
         "teacher_name": full_name(m.course_id.teacher),
         "issued_date": tanggal_indonesia(cert.issued_at),
-        "verify_url": request.build_absolute_uri(reverse("verify_certificate", args=[cert.number])),
+        "verify_url": verify_url,
+        **preview_context(cert, verify_url),
     })
 
 
 @login_required
 def certificate_pdf(request, number):
     cert = _get_certificate_for_viewer(request, number)
-    m = cert.member
-    pdf = build_certificate_pdf(
-        student_name=full_name(m.user_id),
-        course_name=m.course_id.name,
-        teacher_name=full_name(m.course_id.teacher),
-        number=cert.number,
-        issued_at=cert.issued_at,
-        verify_url=request.build_absolute_uri(reverse("verify_certificate", args=[cert.number])),
+    if cert.is_revoked:
+        raise PermissionDenied("Sertifikat ini sudah dicabut dan tidak bisa diunduh.")
+    pdf = render_pdf(
+        cert, request.build_absolute_uri(reverse("verify_certificate", args=[cert.number]))
     )
     resp = HttpResponse(pdf, content_type="application/pdf")
     disposition = "attachment" if request.GET.get("download") else "inline"
@@ -264,6 +267,7 @@ def certificate_pdf(request, number):
 
 def verify_certificate(request, number):
     """Halaman publik (tanpa login) untuk mengecek keaslian sertifikat."""
+    number = number.replace("\x00", "")
     cert = Certificate.objects.select_related(
         "member__user_id", "member__course_id__teacher"
     ).filter(number=number).first()
@@ -274,6 +278,7 @@ def verify_certificate(request, number):
             course=cert.member.course_id,
             teacher_name=full_name(cert.member.course_id.teacher),
             issued_date=tanggal_indonesia(cert.issued_at),
+            revoked_date=tanggal_indonesia(cert.revoked_at) if cert.revoked_at else "",
         )
     return render(request, "core/verify.html", ctx, status=200 if cert else 404)
 

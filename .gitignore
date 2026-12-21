@@ -1,0 +1,18 @@
+# Secret & konfigurasi lokal
+.env
+code/jwt-signing.pem
+code/jwt-signing.pub
+
+# Python
+__pycache__/
+*.pyc
+*.sqlite3
+
+# File upload & hasil collectstatic
+code/media/
+code/staticfiles/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store

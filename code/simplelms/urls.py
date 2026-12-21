@@ -20,6 +20,7 @@ from core.apiv1 import apiv1
 from core.apiv2 import apiv2
 from core.apiv3 import apiv3
 from core.api import api
+from core.apiv4 import apiv4
 
 urlpatterns = [
     path('', include('core.urls')),
@@ -28,10 +29,13 @@ urlpatterns = [
     path('api/v1/', apiv1.urls),
     path('api/v2/', apiv2.urls),
     path('api/v3/', apiv3.urls),
+    path('api/v4/', apiv4.urls),
 ]
-urlpatterns += [path('silk/', include('silk.urls', namespace='silk'))]
-
 from django.conf import settings
+
+if 'silk' in settings.INSTALLED_APPS:
+    urlpatterns += [path('silk/', include('silk.urls', namespace='silk'))]
+
 from django.conf.urls.static import static
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,5083 @@
+{
+  "info": {
+    "name": "SkillUp LMS API v4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pengujian API SkillUp v4: register, login, token, role, CRUD, progres, komentar, sertifikat. Jalankan folder berurutan 0 sampai 9 (state saling bergantung). Isi variabel admin_username/admin_password di environment."
+  },
+  "item": [
+    {
+      "name": "0. Persiapan",
+      "item": [
+        {
+          "name": "0.1 Server hidup & buat run_id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Memastikan server berjalan dan membuat run_id unik agar username tidak bentrok di setiap run.\n\n**Hasil yang diharapkan:** 200 OK; katalog publik dapat dibaca tanpa token; format items/total/per_page."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"run_id\", Date.now().toString(36));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Format pagination\", () => { pm.expect(j.items).to.be.an(\"array\"); pm.expect(j).to.have.property(\"total\"); pm.expect(j).to.have.property(\"per_page\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "0.2 Dokumentasi Swagger tersedia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/docs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "docs"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Memastikan dokumentasi otomatis (Swagger) dapat dibuka.\n\n**Hasil yang diharapkan:** 200 OK (halaman HTML Swagger)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Register",
+      "item": [
+        {
+          "name": "1.1 Register siswa A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mendaftarkan akun siswa baru.\n\n**Hasil yang diharapkan:** 201 Created; password tidak dikembalikan; is_staff=false.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"siswaa{{run_id}}\",\n  \"password\": \"Siswa2026Aman\",\n  \"email\": \"siswaa{{run_id}}@contoh.id\",\n  \"first_name\": \"Siswa\",\n  \"last_name\": \"Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Tanpa password & bukan staff\", () => { pm.expect(j).to.not.have.property(\"password\"); pm.expect(j.is_staff).to.eql(false); });",
+                  "if (j) pm.environment.set(\"student_id\", j.id);",
+                  "if (j) pm.environment.set(\"student_username\", j.username);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 Register siswa B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Akun siswa kedua (dipakai untuk uji akses lintas pengguna).\n\n**Hasil yang diharapkan:** 201 Created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"siswab{{run_id}}\",\n  \"password\": \"Siswa2026Aman\",\n  \"email\": \"siswab{{run_id}}@contoh.id\",\n  \"first_name\": \"Siswa\",\n  \"last_name\": \"Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"student2_id\", j.id);",
+                  "if (j) pm.environment.set(\"student2_username\", j.username);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 Register calon pengajar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Akun biasa yang nanti ditunjuk admin sebagai pengajar.\n\n**Hasil yang diharapkan:** 201 Created; belum menjadi pengajar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"guru{{run_id}}\",\n  \"password\": \"Siswa2026Aman\",\n  \"email\": \"guru{{run_id}}@contoh.id\",\n  \"first_name\": \"Guru\",\n  \"last_name\": \"Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"teacher_id\", j.id);",
+                  "if (j) pm.environment.set(\"teacher_username\", j.username);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 Register username duplikat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Username tidak boleh sama.\n\n**Hasil yang diharapkan:** 409 Conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"siswaa{{run_id}}\",\n  \"password\": \"Siswa2026Aman\",\n  \"email\": \"lain{{run_id}}@contoh.id\",\n  \"first_name\": \"Siswa\",\n  \"last_name\": \"Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.5 Register email duplikat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Email tidak boleh sama.\n\n**Hasil yang diharapkan:** 409 Conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"baru{{run_id}}\",\n  \"password\": \"Siswa2026Aman\",\n  \"email\": \"siswaa{{run_id}}@contoh.id\",\n  \"first_name\": \"Siswa\",\n  \"last_name\": \"Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.6 Register password lemah (tanpa angka)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Validasi password: minimal huruf dan angka.\n\n**Hasil yang diharapkan:** 422 Unprocessable Entity.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lemah{{run_id}}\",\n  \"password\": \"hurufsajaaaa\",\n  \"email\": \"lemah{{run_id}}@contoh.id\",\n  \"first_name\": \"Siswa\",\n  \"last_name\": \"Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.7 Register username terlalu pendek",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Validasi username minimal 5 karakter.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"abc\",\n  \"password\": \"Siswa2026Aman\",\n  \"email\": \"abc@contoh.id\",\n  \"first_name\": \"Siswa\",\n  \"last_name\": \"Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.8 Register email tidak valid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Validasi format email.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"emailx{{run_id}}\",\n  \"password\": \"Siswa2026Aman\",\n  \"email\": \"bukan-email\",\n  \"first_name\": \"Siswa\",\n  \"last_name\": \"Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.9 Register field wajib hilang",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Request tidak lengkap ditolak.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"kosong{{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Login & Token",
+      "item": [
+        {
+          "name": "2.1 Sign-in siswa A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sign-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Login dan mendapatkan access + refresh token.\n\n**Hasil yang diharapkan:** 200; berisi access, refresh, token_type=bearer.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{student_username}}\",\n  \"password\": \"Siswa2026Aman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Ada token\", () => { pm.expect(j.access).to.be.a(\"string\").and.not.empty; pm.expect(j.refresh).to.be.a(\"string\").and.not.empty; pm.expect(j.token_type).to.eql(\"bearer\"); });",
+                  "if (j) pm.environment.set(\"student_access\", j.access);",
+                  "if (j) pm.environment.set(\"student_refresh\", j.refresh);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 Sign-in siswa B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sign-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Login siswa kedua.\n\n**Hasil yang diharapkan:** 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{student2_username}}\",\n  \"password\": \"Siswa2026Aman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"student2_access\", j.access);",
+                  "if (j) pm.environment.set(\"student2_refresh\", j.refresh);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 Sign-in calon pengajar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sign-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Login calon pengajar.\n\n**Hasil yang diharapkan:** 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{teacher_username}}\",\n  \"password\": \"Siswa2026Aman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"teacher_access\", j.access);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.4 Sign-in admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sign-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Login admin (akun admin dibuat lewat createsuperuser).\n\n**Hasil yang diharapkan:** 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"admin_access\", j.access);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 Sign-in password salah",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sign-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Kredensial salah ditolak tanpa membocorkan apakah username ada.\n\n**Hasil yang diharapkan:** 401; detail 'Username atau password salah'.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{student_username}}\",\n  \"password\": \"SalahBanget123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Pesan generik\", () => pm.expect(j.detail).to.eql(\"Username atau password salah\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.6 /auth/me tanpa token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Endpoint terproteksi menolak request tanpa token.\n\n**Hasil yang diharapkan:** 401 Unauthorized."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.7 /auth/me siswa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mengambil identitas user yang sedang login.\n\n**Hasil yang diharapkan:** 200; username sesuai; is_teacher=false; tanpa password."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Identitas benar\", () => { pm.expect(j.username).to.eql(pm.environment.get(\"student_username\")); pm.expect(j.is_teacher).to.eql(false); pm.expect(j).to.not.have.property(\"password\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.8 /auth/me token ngawur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer ini.bukan.jwt"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Token tidak valid ditolak.\n\n**Hasil yang diharapkan:** 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.9 Refresh token dipakai sebagai access token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_refresh}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Refresh token tidak boleh dipakai untuk mengakses API.\n\n**Hasil yang diharapkan:** 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.10 Token refresh",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/token-refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "token-refresh"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Menukar refresh token dengan access token baru.\n\n**Hasil yang diharapkan:** 200; berisi access baru.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{student_refresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"student_access\", j.access);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.11 /auth/me dengan access token hasil refresh",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Access token hasil refresh berfungsi.\n\n**Hasil yang diharapkan:** 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.12 Token refresh memakai access token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/token-refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "token-refresh"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Access token tidak boleh dipakai untuk refresh.\n\n**Hasil yang diharapkan:** 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{student_access}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.13 Token refresh ngawur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/token-refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "token-refresh"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Refresh token palsu ditolak.\n\n**Hasil yang diharapkan:** 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"ngawur\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.14 Ganti password: password lama salah",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/change-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "change-password"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Ganti password wajib memverifikasi password lama.\n\n**Hasil yang diharapkan:** 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"old_password\": \"SalahLama123\",\n  \"new_password\": \"PasswordBaru2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.15 Ganti password: password baru lemah",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/change-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "change-password"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Password baru harus memenuhi aturan.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"old_password\": \"Siswa2026Aman\",\n  \"new_password\": \"pendek\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.16 Token kedaluwarsa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expired_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Access token yang sudah lewat masa berlaku ditolak. Token dibuat dengan: python manage.py make_expired_token <username> (isi ke variabel expired_token).\n\n**Hasil yang diharapkan:** 401 Unauthorized."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"expired_token terisi\", () => pm.expect(pm.environment.get(\"expired_token\")).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.17 Sign-in siswa A dari perangkat kedua",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sign-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Sesi kedua untuk menguji logout per sesi.\n\n**Hasil yang diharapkan:** 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{student_username}}\",\n  \"password\": \"Siswa2026Aman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"dev_access\", j.access);",
+                  "if (j) pm.environment.set(\"dev_refresh\", j.refresh);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.18 Logout tanpa token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Logout wajib login.\n\n**Hasil yang diharapkan:** 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{dev_refresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.19 Logout dengan refresh token milik orang lain",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dev_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Tidak boleh mencabut token milik pengguna lain.\n\n**Hasil yang diharapkan:** 400; tidak ada token yang dicabut.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{student2_refresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.20 Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dev_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mencabut access dan refresh token sesi ini.\n\n**Hasil yang diharapkan:** 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{dev_refresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.21 Access token setelah logout",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dev_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Access token yang dicabut langsung ditolak walau belum kedaluwarsa.\n\n**Hasil yang diharapkan:** 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.22 Refresh token setelah logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/token-refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "token-refresh"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Refresh token yang dicabut tidak bisa dipakai lagi.\n\n**Hasil yang diharapkan:** 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{dev_refresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.23 Sesi lain tidak terpengaruh logout",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Logout hanya mencabut sesi yang bersangkutan.\n\n**Hasil yang diharapkan:** 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Role & Authorization",
+      "item": [
+        {
+          "name": "3.1 Siswa melihat daftar user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Daftar user hanya untuk admin.\n\n**Hasil yang diharapkan:** 403 Forbidden."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.2 Admin melihat daftar user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?skip=0&limit=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "skip",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "**Tujuan:** Admin boleh; response berpagination dan tanpa password.\n\n**Hasil yang diharapkan:** 200; items maks 5; tidak ada field password."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Pagination & tanpa password\", () => { pm.expect(j.items.length).to.be.at.most(5); pm.expect(JSON.stringify(j)).to.not.include(\"password\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.3 Siswa membuka data user lain (IDOR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{teacher_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{teacher_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mencegah akses data milik pengguna lain.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.4 Siswa membuka data dirinya",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{student_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pengguna boleh melihat datanya sendiri.\n\n**Hasil yang diharapkan:** 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.5 Admin membuka data user mana pun",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{student_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Admin boleh melihat user mana pun.\n\n**Hasil yang diharapkan:** 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.6 Siswa mencoba menjadi admin (is_staff=true)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{student_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Uji privilege escalation: field is_staff harus diabaikan.\n\n**Hasil yang diharapkan:** 200; first_name berubah, is_staff tetap false.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_staff\": true,\n  \"first_name\": \"SiswaBaru\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Tidak menjadi staff\", () => { pm.expect(j.is_staff).to.eql(false); pm.expect(j.first_name).to.eql(\"SiswaBaru\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.7 Siswa mengubah is_active",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{student_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya admin yang boleh mengubah status aktif.\n\n**Hasil yang diharapkan:** 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.8 Siswa mengubah data user lain",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{teacher_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{teacher_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mencegah perubahan data orang lain.\n\n**Hasil yang diharapkan:** 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Hack\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.9 Siswa membuat kursus",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya pengajar/admin yang boleh membuat kursus.\n\n**Hasil yang diharapkan:** 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kursus Siswa\",\n  \"price\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.10 Admin membuat kursus untuk pengajar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Admin menunjuk pengajar lewat teacher_id (cara pengajar pertama dibuat).\n\n**Hasil yang diharapkan:** 201; teacher.id = pengajar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pemrograman Sisi Server {{run_id}}\",\n  \"description\": \"Kursus uji API\",\n  \"price\": 50000,\n  \"teacher_id\": \"{{teacher_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Pengajar benar\", () => pm.expect(String(j.teacher.id)).to.eql(String(pm.environment.get(\"teacher_id\"))));",
+                  "if (j) pm.environment.set(\"course_id\", j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.11 Pengajar kini terdeteksi sebagai teacher",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Role teacher diturunkan dari kursus yang diajar.\n\n**Hasil yang diharapkan:** 200; is_teacher=true; is_staff=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Teacher bukan staff\", () => { pm.expect(j.is_teacher).to.eql(true); pm.expect(j.is_staff).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.12 Pengajar membuat kursus sendiri",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pengajar membuat kursus atas namanya sendiri.\n\n**Hasil yang diharapkan:** 201; teacher = pengajar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kursus Sementara {{run_id}}\",\n  \"description\": \"akan dihapus\",\n  \"price\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"course2_id\", j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.13 Pengajar membuat kursus atas nama orang lain",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya admin yang boleh menunjuk pengajar lain.\n\n**Hasil yang diharapkan:** 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Curang\",\n  \"teacher_id\": \"{{student_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Courses (CRUD)",
+      "item": [
+        {
+          "name": "4.1 Katalog dengan pencarian",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses?search=Sisi%20Server&limit=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Sisi%20Server"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "**Tujuan:** Katalog publik, pencarian nama.\n\n**Hasil yang diharapkan:** 200; hasil memuat kursus uji."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Ada hasil\", () => pm.expect(j.total).to.be.at.least(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.2 Katalog diurutkan harga turun",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses?sort=-price",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "-price"
+                }
+              ]
+            },
+            "description": "**Tujuan:** Sorting.\n\n**Hasil yang diharapkan:** 200; harga terurut menurun."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Terurut\", () => { const p = j.items.map(x => x.price); pm.expect(p).to.eql([...p].sort((a,b)=>b-a)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.3 Detail kursus",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Detail kursus (publik).\n\n**Hasil yang diharapkan:** 200; memuat teacher."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Ada teacher\", () => pm.expect(j.teacher).to.have.property(\"username\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.4 Detail kursus tidak ada",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "999999"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Resource tidak ada.\n\n**Hasil yang diharapkan:** 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.5 Siswa mengubah kursus",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya pemilik/admin yang boleh mengubah.\n\n**Hasil yang diharapkan:** 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Diretas\",\n  \"description\": \"x\",\n  \"price\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.6 Pengajar pemilik mengubah kursus",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pemilik boleh mengubah.\n\n**Hasil yang diharapkan:** 200; harga 75000.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pemrograman Sisi Server {{run_id}}\",\n  \"description\": \"Deskripsi diperbarui\",\n  \"price\": 75000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Harga berubah\", () => pm.expect(j.price).to.eql(75000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.7 Validasi: harga negatif",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Validasi input.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"X\",\n  \"price\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.8 Validasi: nama kosong",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Validasi input.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.9 Siswa menghapus kursus",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course2_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya pemilik/admin boleh menghapus.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.10 Pengajar menghapus kursus kosong",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course2_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pemilik menghapus kursusnya yang belum punya materi/peserta.\n\n**Hasil yang diharapkan:** 204 No Content."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.11 Kursus yang dihapus tidak ada lagi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course2_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Verifikasi penghapusan.\n\n**Hasil yang diharapkan:** 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.12 Validasi: harga melebihi batas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Angka di luar rentang database ditolak dengan 422, bukan error 500.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"X\",\n  \"price\": 99999999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.13 Pagination: offset sangat besar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses?skip=99999999999999999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "skip",
+                  "value": "99999999999999999999"
+                }
+              ]
+            },
+            "description": "**Tujuan:** Offset ekstrem tidak membuat server error.\n\n**Hasil yang diharapkan:** 200; items kosong."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Kosong\", () => pm.expect(j.items).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Materi (Course Content)",
+      "item": [
+        {
+          "name": "5.1 Pengajar membuat Bab 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/contents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "contents"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pemilik menambah materi.\n\n**Hasil yang diharapkan:** 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bab 1 Pengenalan\",\n  \"description\": \"Materi pengantar\",\n  \"video_url\": \"https://youtu.be/contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"content1_id\", j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.2 Pengajar membuat Sub-bab 1.1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/contents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "contents"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Materi bertingkat dengan parent_id.\n\n**Hasil yang diharapkan:** 201; parent_id = Bab 1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sub 1.1 Setup\",\n  \"description\": \"Instalasi\",\n  \"parent_id\": \"{{content1_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Parent benar\", () => pm.expect(String(j.parent_id)).to.eql(String(pm.environment.get(\"content1_id\"))));",
+                  "if (j) pm.environment.set(\"content2_id\", j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.3 Siswa membuat materi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/contents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "contents"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya pemilik/admin.\n\n**Hasil yang diharapkan:** 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Curang\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.4 Siswa belum terdaftar melihat daftar materi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/contents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "contents"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Materi hanya untuk peserta kursus.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.5 Materi dengan video_url berbahaya",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/contents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "contents"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Validasi skema URL.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"X\",\n  \"video_url\": \"javascript:alert(1)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.6 Parent membentuk siklus",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mencegah materi menjadi anak dari turunannya sendiri.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bab 1 Pengenalan\",\n  \"parent_id\": \"{{content2_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.7 Pengajar melihat daftar materi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/contents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "contents"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pemilik melihat materi.\n\n**Hasil yang diharapkan:** 200; 2 materi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"2 materi\", () => pm.expect(j.length).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.8 Hapus materi yang punya sub-materi",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Relasi RESTRICT ditangani sebagai 409, bukan error 500.\n\n**Hasil yang diharapkan:** 409 Conflict."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Enrollment & Progres",
+      "item": [
+        {
+          "name": "6.1 Siswa mendaftar kursus",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/enroll",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "enroll"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Enroll sebagai siswa.\n\n**Hasil yang diharapkan:** 201; roles=std."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Role siswa\", () => pm.expect(j.roles).to.eql(\"std\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.2 Daftar dua kali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/enroll",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "enroll"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pendaftaran ganda ditolak.\n\n**Hasil yang diharapkan:** 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.3 Pengajar mendaftar di kursusnya sendiri",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/enroll",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "enroll"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pengajar tidak boleh jadi siswa di kursusnya.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.4 Siswa melihat daftar materi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/contents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "contents"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Peserta boleh melihat materi.\n\n**Hasil yang diharapkan:** 200; 2 materi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.5 Kursus saya + progres",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "courses"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Daftar kursus yang diikuti beserta persentase progres.\n\n**Hasil yang diharapkan:** 200; total 1; percent 0."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Progres awal\", () => { pm.expect(j.total).to.eql(1); pm.expect(j.items[0].percent).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.6 Pengajar melihat peserta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "members"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pemilik melihat daftar peserta.\n\n**Hasil yang diharapkan:** 200; total 1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.7 Siswa melihat daftar peserta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "members"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Daftar peserta bukan hak siswa.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.8 Klaim sertifikat sebelum selesai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/certificate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "certificate"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Sertifikat hanya terbit setelah 100% materi selesai.\n\n**Hasil yang diharapkan:** 403; pesan progres."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.9 Tandai Bab 1 selesai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "complete"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mencatat progres.\n\n**Hasil yang diharapkan:** 200; percent 50."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"50%\", () => pm.expect(j.percent).to.eql(50));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.10 Tandai Bab 1 selesai lagi (idempoten)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "complete"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Tidak menggandakan progres.\n\n**Hasil yang diharapkan:** 200; completed_contents tetap 1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Tetap 1\", () => pm.expect(j.completed_contents).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.11 Non-peserta menandai selesai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "complete"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya peserta terdaftar.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.12 Pengajar menandai selesai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "complete"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Progres hanya untuk siswa.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Komentar",
+      "item": [
+        {
+          "name": "7.1 Siswa berkomentar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "comments"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Peserta menulis komentar.\n\n**Hasil yang diharapkan:** 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Materinya jelas, terima kasih!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"comment_id\", j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.2 Komentar kosong",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "comments"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Validasi input.\n\n**Hasil yang diharapkan:** 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.3 Non-peserta berkomentar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "comments"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya peserta kursus.\n\n**Hasil yang diharapkan:** 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"numpang\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.4 Daftar komentar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/comments?limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "comments"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "**Tujuan:** Pemilik membaca komentar (berpagination).\n\n**Hasil yang diharapkan:** 200; total 1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"1 komentar\", () => pm.expect(j.total).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.5 Non-peserta membaca komentar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "comments"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Komentar hanya untuk peserta/pemilik/admin.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.6 Siswa lain menghapus komentar orang",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya penulis/pemilik kursus/admin.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.7 Penulis menghapus komentarnya",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Penulis boleh menghapus.\n\n**Hasil yang diharapkan:** 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.8 Siswa berkomentar lagi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}",
+                "comments"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Menyiapkan uji moderasi.\n\n**Hasil yang diharapkan:** 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Komentar untuk dimoderasi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"comment2_id\", j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.9 Pengajar memoderasi komentar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment2_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pemilik kursus boleh menghapus komentar di kursusnya.\n\n**Hasil yang diharapkan:** 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Sertifikat",
+      "item": [
+        {
+          "name": "8.1 Tandai Sub-bab 1.1 selesai (100%)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content2_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content2_id}}",
+                "complete"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Menyelesaikan seluruh materi.\n\n**Hasil yang diharapkan:** 200; complete=true, percent 100."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Selesai\", () => { pm.expect(j.complete).to.eql(true); pm.expect(j.percent).to.eql(100); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.2 Klaim sertifikat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/certificate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "certificate"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Penerbitan sertifikat setelah syarat terpenuhi.\n\n**Hasil yang diharapkan:** 201; nomor acak format SKILLUP-tahun-Cxxx-Mxxxxx-XXXXXXXX; status active."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Format nomor & status\", () => { pm.expect(j.number).to.match(/^SKILLUP-\\d{4}-C\\d{3}-M\\d{5}-[A-Z2-9]{8}$/); pm.expect(j.status).to.eql(\"active\"); });",
+                  "if (j) pm.environment.set(\"cert_number\", j.number);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.3 Klaim sertifikat dua kali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/certificate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "certificate"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mencegah sertifikat ganda.\n\n**Hasil yang diharapkan:** 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.4 Non-peserta klaim sertifikat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/certificate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "certificate"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya peserta yang menyelesaikan kursus.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.5 Siswa melihat detail sertifikatnya",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pemilik membaca sertifikatnya.\n\n**Hasil yang diharapkan:** 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.6 Siswa lain melihat sertifikat orang",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mencegah IDOR pada sertifikat.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.7 Pengajar kursus melihat sertifikat",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pengajar kursus boleh memeriksa.\n\n**Hasil yang diharapkan:** 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.8 Unduh PDF sertifikat (pemilik)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}",
+                "pdf"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mengunduh PDF sertifikat milik sendiri.\n\n**Hasil yang diharapkan:** 200; Content-Type application/pdf; ukuran > 2 KB."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"File PDF\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"); pm.expect(pm.response.responseSize).to.be.above(2000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.9 Unduh PDF sertifikat orang lain",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}",
+                "pdf"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Keamanan endpoint unduh.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.10 Unduh PDF tanpa token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}",
+                "pdf"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Unduhan wajib login.\n\n**Hasil yang diharapkan:** 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.11 Verifikasi publik (tanpa login)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/certificates/verify/{{cert_number}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "verify",
+                "{{cert_number}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Halaman/endpoint verifikasi dapat diakses publik dan tidak membocorkan data pribadi.\n\n**Hasil yang diharapkan:** 200; valid=true; tanpa email/username."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Valid & privasi\", () => { pm.expect(j.valid).to.eql(true); const s = JSON.stringify(j); pm.expect(s).to.not.include(\"@\"); pm.expect(s).to.not.include(pm.environment.get(\"student_username\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.12 Verifikasi nomor palsu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/certificates/verify/PALSU-123",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "verify",
+                "PALSU-123"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Nomor tidak dikenal.\n\n**Hasil yang diharapkan:** 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.13 Sertifikat saya",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/certificates",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "certificates"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Daftar sertifikat milik sendiri.\n\n**Hasil yang diharapkan:** 200; total 1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"1 sertifikat\", () => pm.expect(j.total).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.14 Batalkan tanda selesai setelah sertifikat terbit",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content2_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content2_id}}",
+                "complete"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Menjaga konsistensi progres dan sertifikat.\n\n**Hasil yang diharapkan:** 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.15 Siswa mencabut sertifikat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}/revoke",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}",
+                "revoke"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pencabutan bukan hak pemilik.\n\n**Hasil yang diharapkan:** 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Ingin dicabut sendiri\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.16 Pengajar mencabut sertifikat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}/revoke",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}",
+                "revoke"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Pemilik kursus mencabut sertifikat.\n\n**Hasil yang diharapkan:** 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Terbukti curang saat ujian\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.17 Verifikasi setelah dicabut",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/certificates/verify/{{cert_number}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "verify",
+                "{{cert_number}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Verifikasi publik menunjukkan sertifikat tidak berlaku.\n\n**Hasil yang diharapkan:** 200; valid=false; status=revoked."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Tidak valid\", () => { pm.expect(j.valid).to.eql(false); pm.expect(j.status).to.eql(\"revoked\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.18 Unduh PDF sertifikat yang dicabut",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}",
+                "pdf"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Sertifikat dicabut tidak dapat diunduh.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.19 Cabut dua kali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/certificates/{{cert_number}}/revoke",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "certificates",
+                "{{cert_number}}",
+                "revoke"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Status sudah dicabut.\n\n**Hasil yang diharapkan:** 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Ulangi pencabutan\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.20 Klaim ulang setelah dicabut",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}/certificate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}",
+                "certificate"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Tidak bisa menerbitkan sertifikat baru untuk menghindari pencabutan.\n\n**Hasil yang diharapkan:** 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Error handling & Keamanan akun",
+      "item": [
+        {
+          "name": "9.0 Ambil id admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Menyimpan id admin untuk uji hapus diri sendiri.\n\n**Hasil yang diharapkan:** 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "",
+                  "if (j) pm.environment.set(\"admin_id\", j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.1 Hapus kursus yang punya peserta",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Relasi RESTRICT ditangani dengan 409.\n\n**Hasil yang diharapkan:** 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.2 Admin menghapus pengajar yang masih mengajar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{teacher_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{teacher_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Tidak boleh error 500.\n\n**Hasil yang diharapkan:** 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.3 Admin menghapus akunnya sendiri",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{admin_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{admin_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Mencegah admin mengunci dirinya.\n\n**Hasil yang diharapkan:** 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.4 Siswa menghapus user",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{student2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{student2_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hanya admin.\n\n**Hasil yang diharapkan:** 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.5 Akses endpoint terproteksi tanpa token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/contents/{{content1_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contents",
+                "{{content1_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Semua endpoint non-publik menolak request anonim.\n\n**Hasil yang diharapkan:** 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.6 Admin menonaktifkan siswa B",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{student2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{student2_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Menonaktifkan akun.\n\n**Hasil yang diharapkan:** 200; is_active=false.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Nonaktif\", () => pm.expect(j.is_active).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.7 Token lama siswa B langsung tidak berlaku",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Akun nonaktif kehilangan akses seketika, walau token belum kedaluwarsa.\n\n**Hasil yang diharapkan:** 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.8 Refresh akun nonaktif",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/token-refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "token-refresh"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Refresh juga memeriksa status akun.\n\n**Hasil yang diharapkan:** 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{student2_refresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.9 Login akun nonaktif",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sign-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Akun nonaktif tidak bisa login.\n\n**Hasil yang diharapkan:** 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{student2_username}}\",\n  \"password\": \"Siswa2026Aman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.10 Admin menghapus siswa B",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{student2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{student2_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Hapus user tanpa relasi.\n\n**Hasil yang diharapkan:** 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.11 User yang dihapus tidak ada lagi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{student2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{student2_id}}"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Verifikasi penghapusan.\n\n**Hasil yang diharapkan:** 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.12 API lama: daftar user v1 tanpa login",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/api/v1/users",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "query": []
+            },
+            "description": "**Tujuan:** Menutup kebocoran email di /api/v1/users.\n\n**Hasil yang diharapkan:** 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
