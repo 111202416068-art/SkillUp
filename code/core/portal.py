@@ -3,6 +3,7 @@ from collections import defaultdict
 from functools import wraps
 
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
@@ -14,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .certificate_service import preview_context, render_pdf
 from .certificates import tanggal_indonesia
-from .forms import ContentForm, CourseForm
+from .forms import ContentForm, CourseForm, RegisterForm
 from .models import (Certificate, Comment, ContentCompletion, Course,
                      CourseContent, CourseMember)
 
@@ -93,6 +94,19 @@ def full_name(user):
 
 
 # -------------------------------------------------------------- dashboard
+
+def register_view(request):
+    """Halaman daftar akun baru (otomatis sebagai siswa)."""
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    form = RegisterForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        login(request, user)
+        messages.success(request, f"Selamat datang di SkillUp, {full_name(user)}! Akun kamu berhasil dibuat.")
+        return redirect("student_dashboard")
+    return render(request, "core/register.html", {"form": form})
+
 
 @login_required
 def dashboard(request):

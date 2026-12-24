@@ -42,6 +42,7 @@ urlpatterns = [
     path("course-summary/optimized/", profiling_views.course_summary_optimized, name="course_summary_optimized"),
 
     # --- Autentikasi ---
+    path("register/", portal.register_view, name="register"),
     path("login/", auth_views.LoginView.as_view(template_name="core/login.html"), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("dashboard/", portal.dashboard, name="dashboard"),

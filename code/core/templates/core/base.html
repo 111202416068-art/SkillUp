@@ -1,43 +1,47 @@
+{% load static %}
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SkillUp{% endblock %} • SkillUp</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'core/img/favicon.svg' %}">
+    <meta name="theme-color" content="#0f172a">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white antialiased"
+      style="background-image: radial-gradient(ellipse 80% 45% at 50% -15%, rgba(79,70,229,0.16), transparent);">
 
-    <header class="w-full border-b border-slate-800">
-        <div class="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-            <a href="/" class="flex items-center space-x-2">
-                <span class="bg-gradient-to-tr from-indigo-600 to-violet-500 w-9 h-9 rounded-xl flex items-center justify-center font-black">S</span>
+    <header class="sticky top-0 z-30 w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <a href="/" class="flex items-center space-x-2.5 group">
+                <span class="bg-gradient-to-tr from-indigo-600 to-violet-500 w-9 h-9 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-indigo-600/25 group-hover:scale-105 transition-transform">S</span>
                 <span class="text-lg font-black tracking-wider">SkillUp<span class="text-indigo-400">.</span></span>
             </a>
-            <nav class="flex items-center gap-4 text-sm">
+            <nav class="flex flex-wrap items-center gap-2 sm:gap-3 text-sm">
                 {% if user.is_authenticated %}
                     
                     <!-- Menu BELAJAR: Hanya untuk Siswa -->
-                    {% if not user.is_staff and not user.course_set.exists %}
-                        <a href="{% url 'student_dashboard' %}" class="text-slate-300 hover:text-white">Belajar</a>
+                    {% if not user.is_staff and not user.courses_taught.exists %}
+                        <a href="{% url 'student_dashboard' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Belajar</a>
                     {% endif %}
 
                     <!-- Menu MENGAJAR: Hanya untuk Pengajar / Staff -->
-                    {% if user.is_staff or user.course_set.exists %}
-                        <a href="{% url 'teacher_dashboard' %}" class="text-slate-300 hover:text-white">Mengajar</a>
+                    {% if user.is_staff or user.courses_taught.exists %}
+                        <a href="{% url 'teacher_dashboard' %}" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Mengajar</a>
                     {% endif %}
 
-                    <!-- Khusus Admin (Laila): Tampilkan Statistik API & Panel Admin Django -->
+                    <!-- Khusus Admin (Staff): Tampilkan Statistik API & Panel Admin Django -->
                     {% if user.is_staff %}
-                        <a href="/statistik/" class="text-slate-300 hover:text-white transition-colors">Statistik API</a>
+                        <a href="/statistik/" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Statistik API</a>
                         <a href="/admin/" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all shadow-md shadow-indigo-600/20">Panel Admin</a>
                     {% endif %}
 
-                    <span class="text-slate-500">|</span>
+                    <span class="hidden sm:inline text-slate-700">|</span>
                     
-                    <!-- Label Nama: Berubah Jadi "Admin" Khusus Akun Staff/Laila -->
-                    <span class="text-slate-400 font-medium">
-                        {% if user.is_staff or user.username == 'noorlaila' or user.username == 'laila' %}
+                    <!-- Label Nama: Berubah Jadi "Admin" Khusus Akun Staff -->
+                    <span class="text-slate-400 font-medium px-1">
+                        {% if user.is_staff %}
                             Admin
                         {% else %}
                             {{ user.get_full_name|default:user.username }}
@@ -46,13 +50,15 @@
 
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
-                        <button class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors">Keluar</button>
+                        <button class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-medium transition-colors border border-slate-700/60">Keluar</button>
                     </form>
                 {% else %}
-                    <!-- Hanya tampil di halaman selain login -->
+                    <a href="/statistik/" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Statistik</a>
                     {% if request.resolver_match.url_name != 'login' %}
-                        <a href="/statistik/" class="text-slate-300 hover:text-white transition-colors">Statistik API</a>
-                        <a href="{% url 'login' %}" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-semibold text-white shadow-lg shadow-indigo-600/30 transition-all">Masuk</a>
+                        <a href="{% url 'login' %}" class="px-4 py-2 rounded-xl border border-slate-700 hover:border-slate-500 text-slate-200 hover:text-white font-semibold transition-all">Masuk</a>
+                    {% endif %}
+                    {% if request.resolver_match.url_name != 'register' %}
+                        <a href="{% url 'register' %}" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 rounded-xl font-semibold text-white shadow-lg shadow-indigo-600/25 transition-all">Daftar</a>
                     {% endif %}
                 {% endif %}
             </nav>
@@ -63,7 +69,7 @@
         {% if messages %}
             <div class="mb-6 space-y-2">
             {% for message in messages %}
-                <div class="rounded-xl px-4 py-3 text-sm border
+                <div class="rounded-xl px-4 py-3 text-sm border backdrop-blur-sm
                     {% if message.tags == 'error' %}bg-rose-500/10 border-rose-500/30 text-rose-300
                     {% elif message.tags == 'success' %}bg-emerald-500/10 border-emerald-500/30 text-emerald-300
                     {% else %}bg-indigo-500/10 border-indigo-500/30 text-indigo-300{% endif %}">
@@ -75,8 +81,8 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="py-6 text-center text-slate-600 text-xs border-t border-slate-900">
-        SkillUp Course Platform • UTS Pemrograman Sisi Server
+    <footer class="py-6 text-center text-slate-500 text-xs border-t border-slate-900">
+        SkillUp Course Platform • Pemrograman Sisi Server
     </footer>
 </body>
 </html>

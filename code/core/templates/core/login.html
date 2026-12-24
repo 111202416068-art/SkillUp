@@ -1,28 +1,45 @@
 {% extends "core/base.html" %}
 {% block title %}Masuk{% endblock %}
 {% block content %}
-<div class="max-w-md mx-auto bg-slate-900/70 border border-slate-800 rounded-2xl p-8">
-    <h1 class="text-2xl font-extrabold mb-1">Masuk ke SkillUp</h1>
-    <p class="text-slate-400 text-sm mb-6">Siswa dan pengajar masuk lewat halaman yang sama.</p>
-    <form method="post" class="space-y-4">
-        {% csrf_token %}
-        {% if form.errors %}
-            <div class="rounded-xl px-4 py-3 text-sm bg-rose-500/10 border border-rose-500/30 text-rose-300">
-                Username atau password salah.
+<div class="max-w-md mx-auto my-6">
+    <div class="bg-slate-900/75 backdrop-blur-sm border border-slate-800 rounded-3xl p-8 shadow-2xl shadow-indigo-950/30">
+        <div class="flex items-center gap-3 mb-2">
+            <span class="bg-gradient-to-tr from-indigo-600 to-violet-500 w-10 h-10 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-indigo-600/25">S</span>
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight leading-tight">Masuk ke SkillUp</h1>
+                <p class="text-slate-400 text-xs">Siswa dan pengajar masuk lewat halaman yang sama.</p>
             </div>
-        {% endif %}
-        <div>
-            <label class="block text-sm text-slate-300 mb-1" for="id_username">Username</label>
-            <input type="text" name="username" id="id_username" autofocus required
-                   class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
         </div>
-        <div>
-            <label class="block text-sm text-slate-300 mb-1" for="id_password">Password</label>
-            <input type="password" name="password" id="id_password" required
-                   class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
-        </div>
-        <input type="hidden" name="next" value="{{ next }}">
-        <button class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-semibold">Masuk</button>
-    </form>
+
+        <form method="post" class="space-y-4 mt-6">
+            {% csrf_token %}
+            {% if form.errors %}
+                <div class="rounded-xl px-4 py-3 text-sm bg-rose-500/10 border border-rose-500/30 text-rose-300">
+                    Username atau password salah. Silakan coba lagi.
+                </div>
+            {% endif %}
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5" for="id_username">Username</label>
+                <input type="text" name="username" id="id_username" autocomplete="username" autofocus required
+                       placeholder="Masukkan username"
+                       class="w-full rounded-xl bg-slate-950/90 border border-slate-700/90 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5" for="id_password">Password</label>
+                <input type="password" name="password" id="id_password" autocomplete="current-password" required
+                       placeholder="Masukkan password"
+                       class="w-full rounded-xl bg-slate-950/90 border border-slate-700/90 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl font-semibold shadow-lg shadow-indigo-600/25 transition-all">
+                Masuk
+            </button>
+        </form>
+
+        <p class="text-center text-sm text-slate-400 mt-6 pt-5 border-t border-slate-800">
+            Belum punya akun?
+            <a href="{% url 'register' %}" class="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">Daftar gratis</a>
+        </p>
+    </div>
 </div>
 {% endblock %}

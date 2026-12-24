@@ -14,12 +14,19 @@ def helloApi(request):
 
 @apiv1.get('calc/{nil1}/{opr}/{nil2}')
 def calculator(request, nil1:int, opr:str, nil2:int):
-    hasil = nil1 + nil2
-    if opr == '-':
+    if opr == '+':
+        hasil = nil1 + nil2
+    elif opr == '-':
         hasil = nil1 - nil2
-    elif opr == 'x':
+    elif opr in ('x', '*'):
         hasil = nil1 * nil2
-    
+    elif opr in ('/', ':'):
+        if nil2 == 0:
+            raise HttpError(400, "Tidak bisa membagi dengan nol")
+        hasil = nil1 / nil2
+    else:
+        raise HttpError(400, f"Operator tidak didukung: {opr}")
+
     return {'nilai1': nil1, 'nilai2': nil2, 'operator': opr, 'hasil': hasil}
 
 @apiv1.post('hello/')
@@ -43,19 +50,30 @@ class Kalkulator(Schema):
     hasil: int = 0
 
     def calcHasil(self):
-        hasil = self.nil1 + self.nil2
-        if self.opr == '-':
+        if self.opr == '+':
+            hasil = self.nil1 + self.nil2
+        elif self.opr == '-':
             hasil = self.nil1 - self.nil2
-        elif self.opr == 'x':
+        elif self.opr in ('x', '*'):
             hasil = self.nil1 * self.nil2
-        
-        return {'nilai1': self.nil1, 'nilai2': self.nil2, 
-                'operator': self.opr, 'hasil': self.hasil}
+        elif self.opr in ('/', ':'):
+            if self.nil2 == 0:
+                raise HttpError(400, "Tidak bisa membagi dengan nol")
+            hasil = self.nil1 / self.nil2
+        else:
+            raise HttpError(400, f"Operator tidak didukung: {self.opr}")
+
+        return hasil
 
 @apiv1.post('calc')
 def postCalc(request, skim : Kalkulator):
-    skim.hasil = skim.calcHasil()
-    return skim
+    hasil = skim.calcHasil()
+    return {
+        'nilai1': skim.nil1,
+        'nilai2': skim.nil2,
+        'operator': skim.opr,
+        'hasil': hasil,
+    }
 
 class Register(Schema):
     username: str

@@ -1,0 +1,71 @@
+{% extends "core/base.html" %}
+{% block title %}Daftar Akun{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto my-4">
+    <div class="bg-slate-900/75 backdrop-blur-sm border border-slate-800 rounded-3xl p-8 shadow-2xl shadow-indigo-950/30">
+        <div class="flex items-center gap-3 mb-2">
+            <span class="bg-gradient-to-tr from-indigo-600 to-violet-500 w-10 h-10 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-indigo-600/25">S</span>
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight leading-tight">Buat Akun SkillUp</h1>
+                <p class="text-slate-400 text-xs">Daftar gratis sebagai siswa untuk mulai belajar.</p>
+            </div>
+        </div>
+
+        <form method="post" class="space-y-4 mt-6" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="rounded-xl px-4 py-3 text-sm bg-rose-500/10 border border-rose-500/30 text-rose-300">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5" for="{{ form.username.id_for_label }}">{{ form.username.label }} <span class="text-rose-400">*</span></label>
+                {{ form.username }}
+                {% for e in form.username.errors %}<p class="text-xs text-rose-400 mt-1">{{ e }}</p>{% endfor %}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5" for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+                    {{ form.first_name }}
+                    {% for e in form.first_name.errors %}<p class="text-xs text-rose-400 mt-1">{{ e }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5" for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+                    {{ form.last_name }}
+                    {% for e in form.last_name.errors %}<p class="text-xs text-rose-400 mt-1">{{ e }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5" for="{{ form.email.id_for_label }}">{{ form.email.label }} <span class="text-rose-400">*</span></label>
+                {{ form.email }}
+                {% for e in form.email.errors %}<p class="text-xs text-rose-400 mt-1">{{ e }}</p>{% endfor %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5" for="{{ form.password.id_for_label }}">{{ form.password.label }} <span class="text-rose-400">*</span></label>
+                {{ form.password }}
+                <p class="text-[11px] text-slate-500 mt-1">Minimal 8 karakter, kombinasi huruf &amp; angka, tidak terlalu umum atau mirip username.</p>
+                {% for e in form.password.errors %}<p class="text-xs text-rose-400 mt-1">{{ e }}</p>{% endfor %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5" for="{{ form.password_confirm.id_for_label }}">{{ form.password_confirm.label }} <span class="text-rose-400">*</span></label>
+                {{ form.password_confirm }}
+                {% for e in form.password_confirm.errors %}<p class="text-xs text-rose-400 mt-1">{{ e }}</p>{% endfor %}
+            </div>
+
+            <button class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl font-semibold shadow-lg shadow-indigo-600/25 transition-all">
+                Daftar Sekarang
+            </button>
+        </form>
+
+        <p class="text-center text-sm text-slate-400 mt-6 pt-5 border-t border-slate-800">
+            Sudah punya akun?
+            <a href="{% url 'login' %}" class="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">Masuk di sini</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -3,6 +3,8 @@ from datetime import datetime, timedelta, timezone
 
 from django.conf import settings
 from django.contrib.auth import authenticate
+from django.db import IntegrityError
+from django.db.models.deletion import RestrictedError
 from django.shortcuts import get_object_or_404
 from ninja import NinjaAPI, Schema
 from ninja.errors import HttpError
@@ -111,11 +113,16 @@ def get_user(request, id: int):
 def create_user(request, payload: UserCreateSchema):
     require_staff(request)
     data = payload.dict()
+    if User.objects.filter(username__iexact=data["username"]).exists():
+        raise HttpError(409, "Username sudah dipakai")
     password = data.pop("password", None)
     user = User(**data)
     if password:
         user.set_password(password)
-    user.save()
+    try:
+        user.save()
+    except IntegrityError:
+        raise HttpError(409, "Username sudah dipakai")
     return user
 
 
@@ -137,7 +144,10 @@ def update_user(request, id: int, payload: UserUpdateSchema):
 def delete_user(request, id: int):
     require_staff(request)
     user = get_object_or_404(User, id=id)
-    user.delete()
+    try:
+        user.delete()
+    except RestrictedError:
+        raise HttpError(409, "User masih menjadi pengajar atau peserta kursus sehingga tidak dapat dihapus")
     return {"message": "User berhasil dihapus"}
 
 
@@ -183,5 +193,8 @@ def delete_course(request, id: int):
     if course.teacher_id != request.auth.id and not request.auth.is_staff:
         raise HttpError(403, "Hanya pengajar course ini yang boleh menghapus")
 
-    course.delete()
+    try:
+        course.delete()
+    except RestrictedError:
+        raise HttpError(409, "Kursus masih memiliki materi atau peserta sehingga tidak dapat dihapus")
     return {"success": True}

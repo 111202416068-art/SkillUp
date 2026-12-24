@@ -1,99 +1,127 @@
+{% load static %}
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillUp • Portal Kursus & Belajar Online</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'core/img/favicon.svg' %}">
+    <meta name="theme-color" content="#0f172a">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white antialiased"
+      style="background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(79,70,229,0.22), transparent);">
 
-    <!-- Navbar Publik (Bersih) -->
-    <header class="w-full py-5 px-8 max-w-7xl mx-auto flex justify-between items-center border-b border-slate-800">
-        <div class="flex items-center space-x-3">
-            <div class="bg-gradient-to-tr from-indigo-600 to-violet-500 p-2.5 rounded-2xl shadow-lg shadow-indigo-500/20">
-                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"></path>
-                </svg>
-            </div>
-            <span class="text-xl font-black tracking-wider text-white">SkillUp<span class="text-indigo-400">.</span></span>
-        </div>
-        <div class="flex items-center space-x-4">
-            {% if user.is_authenticated %}
-                <a href="/dashboard/" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Dashboard</a>
-                <a href="/pengajar/" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Mengajar</a>
-            {% else %}
-                <a href="/login/" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-indigo-600/30 transition-all">
-                    Masuk
-                </a>
-            {% endif %}
+    <!-- Navbar Publik -->
+    <header class="sticky top-0 z-30 w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <a href="/" class="flex items-center space-x-2.5 group">
+                <span class="bg-gradient-to-tr from-indigo-600 to-violet-500 w-9 h-9 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-indigo-600/25 group-hover:scale-105 transition-transform">S</span>
+                <span class="text-xl font-black tracking-wider text-white">SkillUp<span class="text-indigo-400">.</span></span>
+            </a>
+            <nav class="flex flex-wrap items-center gap-2 sm:gap-3 text-sm">
+                <a href="/statistik/" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition-colors">Statistik</a>
+                {% if user.is_authenticated %}
+                    <a href="/dashboard/" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold transition-colors border border-slate-700/60">Dashboard</a>
+                    {% if user.is_staff or user.courses_taught.exists %}
+                        <a href="/pengajar/" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/25 transition-all">Mengajar</a>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'login' %}" class="px-4 py-2 rounded-xl border border-slate-700 hover:border-slate-500 text-slate-200 hover:text-white font-semibold transition-all">
+                        Masuk
+                    </a>
+                    <a href="{% url 'register' %}" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/25 transition-all">
+                        Daftar
+                    </a>
+                {% endif %}
+            </nav>
         </div>
     </header>
 
     <!-- Hero Content -->
-    <main class="max-w-6xl mx-auto px-6 py-16 text-center my-auto">
-        <div class="inline-flex items-center space-x-2 py-1.5 px-4 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold uppercase tracking-wider mb-6">
-            <span>✨ Platform Kursus & Pengembangan Skill</span>
+    <main class="max-w-6xl mx-auto px-6 py-16 md:py-20 text-center my-auto w-full">
+        <div class="inline-flex items-center space-x-2 py-1.5 px-4 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/25 text-xs font-semibold uppercase tracking-wider mb-6">
+            <span>Platform Kursus &amp; Pengembangan Skill</span>
         </div>
 
-        <h1 class="text-4xl md:text-6xl font-extrabold text-white tracking-tight mb-6 leading-tight">
-            Kuasai Keahlian Baru <br class="hidden md:inline">untuk Masa Depan <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">Lebih Cerah</span>
+        <h1 class="text-4xl md:text-6xl font-extrabold text-white tracking-tight mb-6 leading-[1.12]">
+            Kuasai Keahlian Baru <br class="hidden md:inline">untuk Masa Depan
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400">Lebih Cerah</span>
         </h1>
 
-        <p class="text-slate-400 text-base md:text-lg max-w-2xl mx-auto mb-12 leading-relaxed">
-            Jelajahi berbagai pilihan kursus pemrograman, teknologi, dan sains data berkualitas tinggi yang dirancang khusus untuk mahasiswa dan profesional.
+        <p class="text-slate-400 text-base md:text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
+            Jelajahi kursus pemrograman, teknologi, dan sains data berkualitas tinggi yang dilengkapi pelacakan progres dan sertifikat digital terverifikasi.
         </p>
 
-        <!-- Panel Kontrol Administrator (Hanya muncul khusus untuk Laila) -->
+        <!-- Tombol CTA Utama -->
+        <div class="flex flex-wrap items-center justify-center gap-3 mb-14">
+            {% if user.is_authenticated %}
+                <a href="/dashboard/" class="px-7 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/30 transition-all">
+                    Buka Dashboard &rarr;
+                </a>
+                <a href="/statistik/" class="px-7 py-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold rounded-xl transition-all">
+                    Lihat Statistik
+                </a>
+            {% else %}
+                <a href="{% url 'register' %}" class="px-7 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/30 transition-all">
+                    Daftar Gratis &rarr;
+                </a>
+                <a href="{% url 'login' %}" class="px-7 py-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold rounded-xl transition-all">
+                    Sudah Punya Akun? Masuk
+                </a>
+            {% endif %}
+        </div>
+
+        <!-- Panel Kontrol Administrator (Hanya muncul untuk Staff) -->
         {% if user.is_authenticated and user.is_staff %}
-        <div class="mb-12 p-6 bg-slate-900/90 border border-indigo-500/30 rounded-3xl shadow-2xl backdrop-blur-md max-w-4xl mx-auto text-left">
+        <div class="mb-12 p-6 bg-slate-900/85 border border-indigo-500/30 rounded-3xl shadow-2xl backdrop-blur-md max-w-4xl mx-auto text-left">
             <div class="flex flex-wrap items-center justify-between mb-4 pb-3 border-b border-slate-800 gap-3">
-                <span class="text-xs font-bold tracking-wider text-indigo-400 uppercase">⚡ Panel Kontrol Administrator (Akses Laila)</span>
+                <span class="text-xs font-bold tracking-wider text-indigo-400 uppercase">Panel Kontrol Administrator</span>
                 <div class="flex items-center gap-2">
-                    <a href="/statistik/" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg font-semibold transition-all">📊 Statistik API</a>
+                    <a href="/statistik/" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg font-semibold transition-all">Statistik API</a>
                     <a href="/admin/" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-semibold transition-all">Buka Django Admin &rarr;</a>
                 </div>
             </div>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <a href="/admin/core/course/" class="p-4 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all group">
-                    <div class="text-indigo-400 font-bold text-sm mb-1 group-hover:translate-x-1 transition-transform">📚 Daftar Kursus</div>
-                    <div class="text-slate-500 text-xs">Kelola Mata Pelajaran</div>
+                <a href="/admin/core/course/" class="p-4 bg-slate-950/90 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all group">
+                    <div class="text-indigo-400 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition-transform">Daftar Kursus</div>
+                    <div class="text-slate-500 text-xs">Kelola Mata Kuliah</div>
                 </a>
-                <a href="/admin/core/coursecontent/" class="p-4 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all group">
-                    <div class="text-cyan-400 font-bold text-sm mb-1 group-hover:translate-x-1 transition-transform">🎥 Konten Video</div>
-                    <div class="text-slate-500 text-xs">Materi Belajar & Modul</div>
+                <a href="/admin/core/coursecontent/" class="p-4 bg-slate-950/90 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all group">
+                    <div class="text-cyan-400 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition-transform">Konten Video</div>
+                    <div class="text-slate-500 text-xs">Materi Belajar &amp; Modul</div>
                 </a>
-                <a href="/admin/core/comment/" class="p-4 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all group">
-                    <div class="text-emerald-400 font-bold text-sm mb-1 group-hover:translate-x-1 transition-transform">💬 Diskusi Kelas</div>
-                    <div class="text-slate-500 text-xs">Ulasan & Pertanyaan</div>
+                <a href="/admin/core/comment/" class="p-4 bg-slate-950/90 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all group">
+                    <div class="text-emerald-400 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition-transform">Diskusi Kelas</div>
+                    <div class="text-slate-500 text-xs">Ulasan &amp; Pertanyaan</div>
                 </a>
-                <a href="/admin/core/coursemember/" class="p-4 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all group">
-                    <div class="text-amber-400 font-bold text-sm mb-1 group-hover:translate-x-1 transition-transform">👥 Subscriber</div>
+                <a href="/admin/core/coursemember/" class="p-4 bg-slate-950/90 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all group">
+                    <div class="text-amber-400 font-bold text-sm mb-1 group-hover:translate-x-0.5 transition-transform">Subscriber</div>
                     <div class="text-slate-500 text-xs">Peserta Terdaftar</div>
                 </a>
             </div>
         </div>
         {% endif %}
 
-        <!-- Statistik Ringkas -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto">
-            <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl">
-                <div class="text-3xl font-black text-indigo-400 mb-1">3+</div>
-                <div class="text-slate-400 text-sm">Kursus Aktif</div>
+        <!-- Keunggulan Singkat -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto text-left">
+            <div class="bg-slate-900/60 border border-slate-800/90 p-6 rounded-2xl hover:border-indigo-500/40 transition-colors">
+                <div class="text-2xl font-black text-indigo-400 mb-2">Terstruktur</div>
+                <p class="text-slate-400 text-sm leading-relaxed">Materi tersusun dalam bab dan sub-bab agar belajar lebih runtut dan mudah diikuti.</p>
             </div>
-            <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl">
-                <div class="text-3xl font-black text-cyan-400 mb-1">2+</div>
-                <div class="text-slate-400 text-sm">Pengajar & Siswa</div>
+            <div class="bg-slate-900/60 border border-slate-800/90 p-6 rounded-2xl hover:border-cyan-500/40 transition-colors">
+                <div class="text-2xl font-black text-cyan-400 mb-2">Progres Real-time</div>
+                <p class="text-slate-400 text-sm leading-relaxed">Pantau setiap materi yang sudah selesai lengkap dengan forum diskusi per kelas.</p>
             </div>
-            <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl">
-                <div class="text-3xl font-black text-emerald-400 mb-1">100%</div>
-                <div class="text-slate-400 text-sm">Selesai & Siap Demo</div>
+            <div class="bg-slate-900/60 border border-slate-800/90 p-6 rounded-2xl hover:border-emerald-500/40 transition-colors">
+                <div class="text-2xl font-black text-emerald-400 mb-2">Sertifikat Digital</div>
+                <p class="text-slate-400 text-sm leading-relaxed">Unduh sertifikat PDF dengan QR code verifikasi otomatis setelah materi tuntas.</p>
             </div>
         </div>
     </main>
 
-    <footer class="w-full py-6 text-center text-slate-600 text-xs border-t border-slate-900">
-        SkillUp Course Platform • Ujian Tengah Semester Pemrograman Web
+    <footer class="w-full py-6 text-center text-slate-500 text-xs border-t border-slate-900">
+        SkillUp Course Platform • Pemrograman Sisi Server
     </footer>
 </body>
 </html>

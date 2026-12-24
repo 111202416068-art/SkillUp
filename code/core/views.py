@@ -177,13 +177,6 @@ def userStatistics(request):
         "top_commenter": top_commenter_data,
     }
     return JsonResponse(result, safe=False)
-def users(request):
-  myusers = User.objects.all().values()
-  template = loader.get_template('all_users.html')
-  context = {
-    'myusers': myusers,
-  }
-  return HttpResponse(template.render(context, request))
 
 # 1. Insert data User
 def insert_user(request):
@@ -353,7 +346,12 @@ def allCourse(request):
 
 def userCourses(request):
     """Course yang diajar oleh satu user (default user id=3, ganti dengan ?user_id=)."""
-    user = get_object_or_404(User, pk=request.GET.get('user_id', 3))
+    raw_user_id = request.GET.get('user_id', '3')
+    try:
+        user_id = int(raw_user_id)
+    except (TypeError, ValueError):
+        return JsonResponse({'error': 'Parameter user_id harus berupa angka.'}, status=400)
+    user = get_object_or_404(User, pk=user_id)
     courses = Course.objects.filter(teacher=user.id)
 
     course_data = []
@@ -379,7 +377,7 @@ def userCourses(request):
 def courseMemberStat(request):
     """Jumlah member per course yang deskripsinya memuat kata 'python'."""
     courses = Course.objects.filter(description__icontains='python') \
-                            .annotate(member_num=Count('coursemember'))
+                            .annotate(member_num=Count('members'))
     course_data = []
     for course in courses:
         record = {'id': course.id, 'name': course.name, 'price': course.price,
